@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#070a0b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Campo Minato">
+<title>Campo Minato</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#070a0b;--text:#d9ffe9;--muted:#8ca39a;--green:#39ff72;--line:#254048;--red:#ff4a5e;--amber:#ffb02e;--s:32px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;position:fixed;inset:0;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--text);
+  font-family:"Trebuchet MS","Segoe UI",sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+[hidden]{display:none!important}
+#app{position:absolute;inset:0;display:flex;flex-direction:column;gap:8px;
+  padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left))}
+#stage{flex:1;min-width:0;min-height:0;display:grid;place-items:center;overflow:hidden}
+#board{display:grid;touch-action:none}
+.c{width:var(--s);height:var(--s);border:0;padding:0;background:none;display:grid;place-items:center;font-weight:700;font-size:calc(var(--s)*.56);line-height:1;touch-action:none}
+.c i{width:calc(var(--s) - 3px);height:calc(var(--s) - 3px);overflow:hidden;display:grid;place-items:center;border-radius:5px;font-style:normal;background:#17272c;box-shadow:inset 0 0 0 1px #2f5059}
+.c.down i{background:#254048}
+.c.open i{background:#0b1113;box-shadow:inset 0 0 0 1px #121d20}
+.c svg{display:block;width:calc(var(--s)*.58);height:calc(var(--s)*.58)}
+.c.flag i{color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber)}
+.c.mine i{color:var(--red);background:#1d0f13;box-shadow:inset 0 0 0 1px #6a2430}
+.c.boom i{color:#fff;background:var(--red)}
+.c.wrong i{color:var(--muted);background:linear-gradient(45deg,#0000 46%,var(--red) 46% 54%,#0000 54%),#17272c;box-shadow:inset 0 0 0 1px var(--red)}
+.n1{color:#35d6ff}.n2{color:#39ff72}.n3{color:#ff7a8a}.n4{color:#b79cff}.n5{color:#ffb02e}.n6{color:#4affd8}.n7{color:#ff8df0}.n8{color:#fff}
+#bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;max-width:520px;margin:0 auto}
+.stat{display:flex;align-items:center;gap:6px;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat svg{width:18px;height:18px;color:var(--amber)}
+#right{justify-content:flex-end;gap:10px}
+#mode{display:flex;border:1px solid var(--line);border-radius:12px;padding:3px;background:#0c1214;height:50px}
+#mode span{width:62px;display:grid;place-items:center;border-radius:9px;color:var(--muted)}
+#mode svg{width:22px;height:22px}
+#mode[aria-pressed=false] .dig{background:#123020;color:var(--green)}
+#mode[aria-pressed=true] .flg{background:#38290d;color:var(--amber)}
+#menuBtn{width:46px;height:46px;border-radius:11px;border:1px solid var(--line);background:#10181b;display:grid;place-items:center;padding:0}
+#menuBtn svg{width:20px;height:20px}
+.overlay{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(5,8,10,.75)}
+#menu{background:#070a0b}
+.panel{width:min(100%,330px);max-height:100%;overflow:auto;background:#0a1113;border:1px solid var(--line);border-radius:14px;padding:18px 16px;text-align:center;touch-action:pan-y}
+h1{margin:0 0 6px;font-size:28px;letter-spacing:1px;color:var(--green);text-shadow:0 0 16px rgba(57,255,114,.35)}
+h1.lost{color:var(--red);text-shadow:0 0 16px rgba(255,74,94,.35)}
+.panel p{margin:6px 0;color:var(--muted);font-size:15px}
+.panel p b{color:var(--text)}
+.help{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;text-align:left;font-size:14px;color:var(--muted);margin:14px 0 0}
+.help b{color:var(--text)}
+.btn{display:flex;justify-content:center;align-items:center;width:100%;min-height:48px;margin-top:9px;padding:0 14px;border-radius:11px;border:1px solid var(--line);background:#10181b;font-weight:700;font-size:17px}
+.btn.main{border-color:var(--green);background:#123020}
+.lvl{justify-content:space-between}
+.lvl small{font-weight:400;font-size:13px;color:var(--muted)}
+.btn:active,#menuBtn:active{transform:scale(.98)}
+@media (max-width:360px){#mode span{width:42px}#bar{gap:4px}.stat{font-size:18px}#right{gap:6px}}
+@media (orientation:landscape) and (max-height:560px){
+  #app{flex-direction:row}
+  #bar{width:92px;margin:0;display:flex;flex-direction:column;justify-content:space-between}
+  #mode{flex-direction:column;height:auto}#mode span{height:46px}
+  #right{flex-direction:column}
+  #menu .panel{width:min(100%,600px);padding:10px 16px;display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:center}
+  #menu h1,#menu #sub{grid-column:1/-1}#menu h1{font-size:22px;margin:0}
+  .btn{min-height:44px;margin-top:7px}.help{margin:0;grid-row:3/7;grid-column:2}
+  #menu .btn{grid-column:1}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="flag" viewBox="0 0 24 24"><path d="M6 2h2.5v20H6zM9.5 3l10 5-10 5.5z" fill="currentColor"/></symbol>
+  <symbol id="mineI" viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="12" r="6.5" fill="currentColor"/></symbol>
+  <symbol id="dig" viewBox="0 0 24 24"><path d="M4 4h16v16H4z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-dasharray="4 3"/><path d="M8 8h8v8H8z" fill="currentColor"/></symbol>
+</defs></svg>
+<main id="app">
+  <div id="stage"><div id="board" role="group" aria-label="Minefield"></div></div>
+  <div id="bar">
+    <div class="stat" aria-label="Mines left"><svg><use href="#mineI"/></svg><span id="left">0</span></div>
+    <button id="mode" type="button" aria-pressed="false" aria-label="Flag mode"><span class="dig"><svg><use href="#dig"/></svg></span><span class="flg"><svg><use href="#flag"/></svg></span></button>
+    <div class="stat" id="right"><span id="time">0:00</span><button id="menuBtn" type="button" aria-label="Menu"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button></div>
+  </div>
+</main>
+<div class="overlay" id="menu"><div class="panel">
+  <h1 id="title">CAMPO MINATO</h1><p id="sub">Every board can be solved without guessing.</p>
+  <button class="btn main" id="contBtn" type="button" hidden>Continue</button>
+  <button class="btn lvl" data-l="0" type="button"><span>Easy</span><small></small></button>
+  <button class="btn lvl" data-l="1" type="button"><span>Medium</span><small></small></button>
+  <button class="btn lvl" data-l="2" type="button"><span>Hard</span><small></small></button>
+  <div class="help"><b>Tap</b><span>uncover a square</span><b>Hold</b><span>place or remove a flag</span><b>Tap a number</b><span>open around it, once its mines are flagged</span></div>
+</div></div>
+<div class="overlay" id="result" hidden><div class="panel">
+  <h1 id="rTitle"></h1><p id="rText"></p>
+  <button class="btn main" id="againBtn" type="button">Play again</button>
+  <button class="btn" id="seeBtn" type="button">See the board</button>
+  <button class="btn" id="levelsBtn" type="button">Change level</button>
+</div></div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+const LEVELS=[{name:'Easy',w:8,h:12,m:14},{name:'Medium',w:9,h:15,m:24},{name:'Hard',w:10,h:18,m:35}];
+const HOLD_MS=300;
+const store={
+  get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},
+  del(k){try{localStorage.removeItem(k)}catch(e){}}
+};
+let lv=0,W=8,H=12,M=14,mines=null,num=null,open=[],flag=[],nb=[];
+let state='idle',ms=0,since=0,boom=-1,flagMode=false,els=[]; // idle, ready, play, won, lost
+let best=store.get('campoBest');if(!Array.isArray(best))best=[null,null,null];
+
+function buzz(p){if(navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
+function neighbours(w,h){
+  return Array.from({length:w*h},(_,i)=>{
+    const x=i%w,y=(i/w)|0,r=[];
+    for(let b=-1;b<2;b++)for(let a=-1;a<2;a++){const X=x+a,Y=y+b;if((a||b)&&X>=0&&Y>=0&&X<w&&Y<h)r.push(Y*w+X);}
+    return r;
+  });
+}
+function count(mn,nbs){return nbs.map((r,i)=>mn[i]?-1:r.reduce((s,j)=>s+(mn[j]?1:0),0));}
+
+/* Plays a board using only certain moves. True if that clears it, so no guess is ever needed. */
+function solvable(nm,nbs,total,first){
+  const N=nm.length,st=new Uint8Array(N); // 0 unknown, 1 open, 2 mine
+  let unknown=N,left=total;
+  const openCell=i=>{const q=[i];while(q.length){const c=q.pop();if(st[c])continue;st[c]=1;unknown--;if(nm[c]===0)q.push(...nbs[c]);}};
+  const mark=i=>{if(!st[i]){st[i]=2;unknown--;left--;}};
+  openCell(first);
+  for(;;){
+    if(unknown===left||left===0)return true;
+    let hit=false;const cons=[];
+    for(let i=0;i<N;i++){
+      if(st[i]!==1||!nm[i])continue;
+      const u=[];let k=nm[i];
+      for(const j of nbs[i]){if(st[j]===2)k--;else if(!st[j])u.push(j);}
+      if(!u.length)continue;
+      if(k===0){u.forEach(openCell);hit=true;}
+      else if(k===u.length){u.forEach(mark);hit=true;}
+      else cons.push([u,k]);
+    }
+    if(hit)continue;
+    // Compare numbers that share squares
+    for(let a=0;a<cons.length&&!hit;a++)for(let b=0;b<cons.length;b++){
+      if(a===b)continue;
+      const [A,ka]=cons[a],[B,kb]=cons[b];
+      if(Math.abs(A[0]%W-B[0]%W)>4)continue;
+      const onlyB=B.filter(j=>!A.includes(j));
+      if(onlyB.length===B.length||!onlyB.length)continue;
+      const onlyA=A.length-(B.length-onlyB.length);
+      if(kb-ka===onlyB.length){onlyB.forEach(mark);if(onlyA)A.filter(j=>!B.includes(j)).forEach(openCell);hit=true;break;}
+      if(!onlyA&&kb===ka){onlyB.forEach(openCell);hit=true;break;}
+    }
+    if(!hit)return false;
+  }
+}
+function generate(first){
+  const N=W*H,safe=new Set([first,...nb[first]]),pool=[];
+  for(let i=0;i<N;i++)if(!safe.has(i))pool.push(i);
+  for(;;){
+    for(let i=0;i<M;i++){const j=i+Math.floor(Math.random()*(pool.length-i));[pool[i],pool[j]]=[pool[j],pool[i]];}
+    const mn=Array(N).fill(false);for(let i=0;i<M;i++)mn[pool[i]]=true;
+    const nm=count(mn,nb);
+    if(solvable(nm,nb,M,first)){mines=mn;num=nm;return;}
+  }
+}
+
+/* ---------- game ---------- */
+function setLevel(l){lv=l;({w:W,h:H,m:M}=LEVELS[l]);nb=neighbours(W,H);}
+function newGame(l){
+  setLevel(l);mines=num=null;open=Array(W*H).fill(false);flag=Array(W*H).fill(false);
+  boom=-1;ms=0;state='ready';setMode(false);store.del('campoGame');build();show(null);
+}
+function live(){return state==='ready'||state==='play';}
+function uncover(list){
+  const q=list.slice();let hit=-1;
+  while(q.length){
+    const i=q.pop();if(open[i]||flag[i])continue;
+    if(mines[i]){hit=i;continue;}
+    open[i]=true;if(num[i]===0)q.push(...nb[i]);
+  }
+  if(hit>=0)return end(false,hit);
+  if(open.filter(Boolean).length===W*H-M)return end(true);
+  save();render();
+}
+function tap(i){
+  if(!live())return;
+  if(open[i]){
+    if(num[i]&&nb[i].filter(j=>flag[j]).length===num[i]&&nb[i].some(j=>!open[j]&&!flag[j]))uncover(nb[i]);
+    return;
+  }
+  if(flagMode)return toggleFlag(i);
+  if(flag[i])return;
+  if(state==='ready'){generate(i);state='play';since=performance.now();}
+  uncover([i]);
+}
+function toggleFlag(i){
+  if(!live()||open[i])return;
+  flag[i]=!flag[i];buzz(15);save();render();
+}
+function elapsed(){return ms+(state==='play'&&since?performance.now()-since:0);}
+function freeze(){if(since){ms=elapsed();since=0;}}
+function end(won,hit){
+  freeze();state=won?'won':'lost';boom=won?-1:hit;store.del('campoGame');
+  let text;
+  if(won){
+    flag=mines.slice();
+    const rec=best[lv]===null||ms<best[lv];
+    if(rec){best[lv]=ms;store.set('campoBest',best);}
+    text=`${LEVELS[lv].name} in <b>${clock(ms,true)}</b><br>${rec?'<b>New best time!</b>':'Best: <b>'+clock(best[lv],true)+'</b>'}`;
+    buzz([30,40,30,40,80]);
+  }else{text='You hit a mine.';buzz(200);}
+  $('rTitle').textContent=won?'CLEARED!':'BOOM!';$('rTitle').className=won?'':'lost';$('rText').innerHTML=text;
+  render();
+  const was=mines;setTimeout(()=>{if(mines===was&&!live()&&$('menu').hidden)show('result');},won?500:1000);
+}
+function save(){if(live())store.set('campoGame',{v:1,lv,mines,open,flag,ms:elapsed(),state});}
+function restore(){
+  const g=store.get('campoGame');
+  if(!g||g.v!==1||!LEVELS[g.lv]||(g.state!=='play'&&g.state!=='ready'))return false;
+  const L=LEVELS[g.lv],ok=a=>Array.isArray(a)&&a.length===L.w*L.h;
+  if(!ok(g.open)||!ok(g.flag)||(g.state==='play'&&(!ok(g.mines)||g.mines.filter(Boolean).length!==L.m)))return false;
+  setLevel(g.lv);open=g.open;flag=g.flag;ms=Number(g.ms)||0;state=g.state;boom=-1;
+  mines=state==='play'?g.mines:null;num=mines&&count(mines,nb);build();return true;
+}
+
+/* ---------- screens ---------- */
+function show(id){$('menu').hidden=id!=='menu';$('result').hidden=id!=='result';}
+function clock(t,tenths){
+  const s=t/1000,m=Math.floor(s/60);
+  const r=tenths?(Math.floor((s%60)*10)/10).toFixed(1):String(Math.floor(s%60));
+  return m+':'+r.padStart(tenths?4:2,'0');
+}
+function openMenu(){
+  freeze();save();press=null;clearDown();
+  const going=live()&&(state==='play'||flag.some(Boolean));
+  $('title').textContent=going?'PAUSED':'CAMPO MINATO';$('contBtn').hidden=!going;
+  $('sub').textContent=going?`${LEVELS[lv].name}, ${clock(ms)}`:'Every board can be solved without guessing.';
+  document.querySelectorAll('.lvl').forEach(b=>{
+    const i=+b.dataset.l,L=LEVELS[i];
+    b.querySelector('small').textContent=best[i]===null?`${L.w}×${L.h}, ${L.m} mines`:`best ${clock(best[i],true)}`;
+  });
+  show('menu');
+}
+function resume(){show(null);if(state==='play')since=performance.now();}
+function setMode(f){flagMode=f;$('mode').setAttribute('aria-pressed',String(f));}
+
+/* ---------- drawing ---------- */
+const board=$('board');
+function build(){
+  board.textContent='';els=[];
+  for(let i=0;i<W*H;i++){const b=document.createElement('button');b.type='button';b.className='c';b.dataset.i=i;b.appendChild(document.createElement('i'));board.appendChild(b);els.push(b);}
+  fit();render();
+}
+function fit(){
+  const r=$('stage').getBoundingClientRect();if(!els.length||!r.width)return;
+  const turn=r.width>r.height&&matchMedia('(orientation:landscape) and (max-height:560px)').matches; // lay the board on its side
+  const c=turn?H:W,w=turn?W:H,s=Math.max(12,Math.min(54,Math.floor(Math.min(r.width/c,r.height/w))));
+  board.style.setProperty('--s',s+'px');
+  board.style.gridAutoFlow=turn?'column':'row';
+  board.style.gridTemplateColumns=`repeat(${c},${s}px)`;board.style.gridTemplateRows=`repeat(${w},${s}px)`;
+}
+const svg=n=>`<svg aria-hidden="true"><use href="#${n}"/></svg>`;
+function render(){
+  const over=state==='lost';
+  els.forEach((b,i)=>{
+    let cls='c',html='',label='Covered';
+    if(open[i]){cls+=' open';label='Empty';if(num[i]){cls+=' n'+num[i];html=String(num[i]);label=html;}}
+    else if(over&&i===boom){cls+=' mine boom';html=svg('mineI');label='Exploded mine';}
+    else if(over&&flag[i]&&!mines[i]){cls+=' wrong';html=svg('flag');label='Wrong flag';}
+    else if(flag[i]){cls+=' flag';html=svg('flag');label='Flag';}
+    else if(over&&mines[i]){cls+=' mine';html=svg('mineI');label='Mine';}
+    if(b._k!==cls+html){b._k=cls+html;b.className=cls;b.firstChild.innerHTML=html;b.setAttribute('aria-label',label);}
+  });
+  $('left').textContent=M-flag.filter(Boolean).length;showTime();
+}
+function showTime(){$('time').textContent=clock(elapsed());}
+setInterval(()=>{if(state==='play')showTime();},200);
+
+/* ---------- touch and mouse ---------- */
+let press=null;
+function clearDown(){board.querySelectorAll('.down').forEach(e=>e.classList.remove('down'));}
+function drop(){if(press){clearTimeout(press.timer);press=null;}clearDown();}
+board.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('.c');if(!b||press||!live())return;
+  const i=+b.dataset.i;
+  if(e.button===2){toggleFlag(i);return;}
+  if(e.button)return;
+  const p=press={id:e.pointerId,i,x:e.clientX,y:e.clientY,done:false,timer:0};
+  if(!open[i])b.classList.add('down');
+  p.timer=setTimeout(()=>{if(press===p&&!open[i]){p.done=true;clearDown();toggleFlag(i);}},HOLD_MS);
+});
+window.addEventListener('pointermove',e=>{
+  if(press&&press.id===e.pointerId&&!press.done&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>14){press.done=true;clearTimeout(press.timer);clearDown();}
+});
+window.addEventListener('pointerup',e=>{
+  if(!press||press.id!==e.pointerId)return;
+  const p=press;drop();if(!p.done)tap(p.i);
+});
+window.addEventListener('pointercancel',e=>{if(press&&press.id===e.pointerId)drop();});
+board.addEventListener('click',e=>{const b=e.target.closest('.c');if(b&&e.detail===0&&e.pointerType!=='touch'&&e.pointerType!=='mouse')tap(+b.dataset.i);}); // keyboard
+board.addEventListener('keydown',e=>{
+  const b=e.target.closest('.c');if(!b)return;
+  const i=+b.dataset.i,flow=board.style.gridAutoFlow==='column',d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(e.key==='f'||e.key==='F'){toggleFlag(i);e.preventDefault();return;}
+  if(!d)return;
+  const [a,c]=flow?[d[1],d[0]]:d,x=i%W+a,y=((i/W)|0)+c;e.preventDefault();
+  if(x>=0&&y>=0&&x<W&&y<H)els[y*W+x].focus();
+});
+['contextmenu','touchmove','gesturestart','dblclick'].forEach(n=>document.addEventListener(n,e=>{
+  if(n==='contextmenu'||!(e.target.closest&&e.target.closest('.panel')))e.preventDefault();
+},{passive:false}));
+
+/* ---------- buttons and app switching ---------- */
+const on=(id,f)=>$(id).addEventListener('click',f);
+on('mode',()=>setMode(!flagMode));
+on('menuBtn',()=>{live()?openMenu():show('result');});
+on('contBtn',resume);on('againBtn',()=>newGame(lv));on('seeBtn',()=>show(null));on('levelsBtn',openMenu);
+document.querySelectorAll('.lvl').forEach(b=>b.addEventListener('click',()=>newGame(+b.dataset.l)));
+function away(){drop();if(live()&&$('menu').hidden)openMenu();}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)away();});
+window.addEventListener('pagehide',away);
+window.addEventListener('resize',fit);
+if(window.ResizeObserver)new ResizeObserver(fit).observe($('stage'));
+
+if(!restore()){setLevel(0);open=Array(W*H).fill(false);flag=open.slice();build();}
+openMenu();
+if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+})();
+</script>
+</body>
+</html>
